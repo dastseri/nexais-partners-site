@@ -783,15 +783,19 @@
   <div class="gate-box">
     <p class="gate-brand">Nex<b>AIS</b></p>
     <h2 id="gate-h">Sales Partners — team access</h2>
-    <p class="gate-sub">This hub is for the NexAIS sales team only. Enter the partner access key to open the sales app.</p>
+    <p class="gate-sub">This hub is for the NexAIS sales team only. Sign in with your NexAIS CRM account.</p>
     <form id="gate-form">
-      <label>Your personal access key
-        <input type="password" id="gate-key" autocomplete="off" placeholder="Access key" />
+      <label>Email
+        <input type="email" id="gate-email" autocomplete="username" placeholder="you@example.com" required />
       </label>
-      <button class="btn primary" type="submit">Enter the hub</button>
-      <p class="gate-err" id="gate-err">That key doesn't match — keys are personal, so check your typing or ask Zhaleh for your own key.</p>
+      <label>Password
+        <input type="password" id="gate-pass" autocomplete="current-password" placeholder="Password" required />
+      </label>
+      <button class="btn primary" type="submit" id="gate-btn">Sign in</button>
+      <p class="gate-err" id="gate-err">Email or password is wrong.</p>
+      <p class="gate-err" id="gate-noaccess">This account is not on the NexAIS sales team. Ask the admin to give you access in the CRM.</p>
     </form>
-    <p class="gate-note">Access keys are personal — one key per person, issued by Zhaleh only. Please don't share your key with anyone; if you don't have one yet, ask Zhaleh. This app is standalone and separate from the client CRM.</p>
+    <p class="gate-note">Accounts and passwords are created by the admin in the NexAIS CRM — one account per person. Please don't share your password; if you don't have an account or forgot your password, ask the admin.</p>
     <div class="lang-toggle gate-lang" role="group" aria-label="Language">
       <button type="button" id="gate-lang-en" class="on">EN</button>
       <button type="button" id="gate-lang-fa">فارسی</button>
@@ -807,6 +811,7 @@
       <button type="button" id="lang-fa">فارسی</button>
     </div>
     <p class="signed-in" id="signed-in" hidden></p>
+    <button type="button" class="btn" id="sign-out" hidden>Sign out</button>
   </div>
 </header>
 
@@ -6710,6 +6715,15 @@ Object.assign(window.FA, {
   "Then paste it into your AVA chat — that's the connection. Nothing here is sent automatically.": "بعد آن را در چت آوا پیست کنید — اتصال همین است. اینجا هیچ‌چیز خودکار فرستاده نمی‌شود.",
   "This hub is for the NexAIS sales team only. Enter the partner access key to open the sales app.": "این مرکز فقط برای تیم فروش NexAIS است. برای باز کردن اپ فروش، کلید دسترسی همکاران را وارد کنید.",
   "Your personal access key": "کلید دسترسی شخصی شما",
+  "This hub is for the NexAIS sales team only. Sign in with your NexAIS CRM account.": "این مرکز فقط برای تیم فروش NexAIS است. با حساب CRM نکسایس خود وارد شوید.",
+  "Email": "ایمیل",
+  "Password": "رمز عبور",
+  "Sign in": "ورود",
+  "Signing in…": "در حال ورود…",
+  "Sign out": "خروج",
+  "Email or password is wrong.": "ایمیل یا رمز عبور اشتباه است.",
+  "This account is not on the NexAIS sales team. Ask the admin to give you access in the CRM.": "این حساب عضو تیم فروش NexAIS نیست. از مدیر بخواهید در CRM به شما دسترسی بدهد.",
+  "Accounts and passwords are created by the admin in the NexAIS CRM — one account per person. Please don't share your password; if you don't have an account or forgot your password, ask the admin.": "حساب‌ها و رمزها را مدیر در CRM نکسایس می‌سازد — برای هر نفر یک حساب. رمز خود را با کسی به اشتراک نگذارید؛ اگر حساب ندارید یا رمز را فراموش کرده‌اید، به مدیر بگویید.",
   "Access keys are personal — one key per person, issued by Zhaleh only. Please don't share your key with anyone; if you don't have one yet, ask Zhaleh. This app is standalone and separate from the client CRM.": "کلیدهای دسترسی شخصی‌اند — برای هر نفر یک کلید، و فقط ژاله آن را صادر می‌کند. لطفاً کلیدتان را با هیچ‌کس به اشتراک نگذارید؛ اگر هنوز کلید ندارید، از ژاله بگیرید. این اپ مستقل است و از CRM مشتریان جداست.",
   "What you've done in this hub — on this device": "کارهایی که در این مرکز انجام داده‌اید — روی این دستگاه",
   "Every action you take in this hub — call outcomes you log, scripts and proposals you build, payment links and texts you copy — is recorded here with your name and the time. The log lives on this device only; nothing leaves it until you copy the log and send it to AVA or Zhaleh yourself.": "هر کاری که در این مرکز انجام می‌دهید — نتیجهٔ تماس‌هایی که ثبت می‌کنید، اسکریپت‌ها و پروپوزال‌هایی که می‌سازید، لینک‌های پرداخت و متن‌هایی که کپی می‌کنید — اینجا با نام و ساعت شما ثبت می‌شود. این گزارش فقط روی همین دستگاه می‌ماند؛ هیچ‌چیز از آن خارج نمی‌شود تا وقتی خودتان گزارش را کپی کنید و برای آوا یا ژاله بفرستید.",
@@ -6929,42 +6943,57 @@ Object.assign(window.FA, {
   document.getElementById("lang-fa").addEventListener("click", function(){ window.NEXAIS_setLang("fa"); });
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-/* ================= entry gate — personal per-partner access keys ================= */
+/* ================= entry gate — sign in with a NexAIS CRM account (Supabase Auth) =================
+   No passwords or keys live in this page. Accounts are created by the admin in the CRM;
+   the CRM function partner_hub_me() decides who is on the sales team (admin / partner). */
 (function(){
   "use strict";
-  /* One personal key per person — issued by Zhaleh only (account creation is
-     centralized). Key -> { name, role }. The old shared key no longer works. */
-  var KEYS = {
-    "sorrel-falcon-7253": { name: "Zhaleh Dastsari", role: "admin" },
-    "rowan-citrus-5872": { name: "Ali Rahmati", role: "partner" },
-    "alder-tundra-9668": { name: "Poorya Rahmati", role: "partner" },
-    "zenith-mosaic-2846": { name: "Sougol Fazeli", role: "partner" }
-  };
+  var SB_URL = "https://kubgqrxjeghmialdxvdd.supabase.co";
+  var SB_KEY = "sb_publishable_CDakAyj7PDOJISUCBKGSZw_vDdZ7_d3"; /* public publishable key — safe in a page */
   var gate = document.getElementById("gate");
+  var tt = function(en, fa){ return (window.tt || function(e){ return e; })(en, fa); };
+  var sb = null;
+  function client(){
+    if (!sb && window.supabase && window.supabase.createClient){
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "nexais-partner-auth" } });
+      window.NEXAIS_sb = sb;
+    }
+    return sb;
+  }
   function signedUser(){
     try { var u = sessionStorage.getItem("nexais-gate-user"); return u ? JSON.parse(u) : null; } catch(e){ return null; }
   }
   function showIdentity(){
     var u = signedUser(); if (!u || !u.name) return;
-    var tt = window.tt || function(en){ return en; };
     var el = document.getElementById("signed-in");
     if (el){
       el.hidden = false;
       el.textContent = tt("Signed in as ", "وارد شده‌اید به‌عنوان ") + u.name +
         (u.role === "admin" ? tt(" (admin)", " (مدیر)") : "");
     }
-    /* prefill the partner-name fields from the signed-in identity */
+    var so = document.getElementById("sign-out"); if (so) so.hidden = false;
     ["cs-partner", "g-partner"].forEach(function(id){
       var f = document.getElementById(id);
       if (f && !f.value) f.value = u.name;
     });
-    /* keep the name stamped on results logged on this device in step with the key used */
     try { localStorage.setItem("nexais-hub-user-v1", JSON.stringify(u.name)); } catch(e){}
   }
-  function unlock(){ gate.style.display = "none"; document.body.classList.remove("locked"); showIdentity(); }
+  function unlock(person){
+    try {
+      sessionStorage.setItem("nexais-gate-ok", "1");
+      sessionStorage.setItem("nexais-gate-user", JSON.stringify(person));
+    } catch(e){}
+    gate.style.display = "none"; document.body.classList.remove("locked"); showIdentity();
+  }
+  function lock(){
+    try { sessionStorage.removeItem("nexais-gate-ok"); sessionStorage.removeItem("nexais-gate-user"); } catch(e){}
+    gate.style.display = ""; document.body.classList.add("locked");
+    var el = document.getElementById("signed-in"); if (el) el.hidden = true;
+    var so = document.getElementById("sign-out"); if (so) so.hidden = true;
+  }
   window.NEXAIS_showIdentity = showIdentity;
-  /* keep the identity line in the right language after a language switch */
   window.addEventListener("load", function(){
     var orig = window.NEXAIS_setLang;
     if (orig && !window.__gateLangPatched){
@@ -6973,24 +7002,45 @@ Object.assign(window.FA, {
     }
     showIdentity();
   });
-  var ok = false;
-  try { ok = sessionStorage.getItem("nexais-gate-ok") === "1"; } catch(e){}
-  if (ok){ unlock(); return; }
-  var input = document.getElementById("gate-key");
-  if (input) input.focus();
+  function err(id){
+    ["gate-err", "gate-noaccess"].forEach(function(x){ var e = document.getElementById(x); if (e) e.style.display = (x === id ? "block" : "none"); });
+  }
+  /* who am I on the sales team? null = signed in but not on the team */
+  function checkTeam(c){
+    return c.rpc("partner_hub_me").then(function(r){ return r.error ? null : r.data; });
+  }
+  var btn = document.getElementById("gate-btn");
+  var email = document.getElementById("gate-email");
+  var pass = document.getElementById("gate-pass");
+
+  /* resume an existing CRM session (re-verified with the server on every load) */
+  var c0 = client();
+  if (c0){
+    c0.auth.getSession().then(function(r){
+      if (!r.data || !r.data.session){ lock(); if (email) email.focus(); return; }
+      checkTeam(c0).then(function(me){ if (me) unlock(me); else { c0.auth.signOut(); lock(); } });
+    });
+  } else { lock(); }
+
   document.getElementById("gate-form").addEventListener("submit", function(e){
     e.preventDefault();
-    var person = KEYS[(input.value || "").trim().toLowerCase()];
-    if (person){
-      try {
-        sessionStorage.setItem("nexais-gate-ok", "1");
-        sessionStorage.setItem("nexais-gate-user", JSON.stringify(person));
-      } catch(e){}
-      unlock();
-    } else {
-      document.getElementById("gate-err").style.display = "block";
-      input.select();
-    }
+    var c = client(); if (!c){ err("gate-err"); return; }
+    err(null);
+    btn.disabled = true; btn.textContent = tt("Signing in…", "در حال ورود…");
+    c.auth.signInWithPassword({ email: (email.value || "").trim(), password: pass.value || "" }).then(function(r){
+      if (r.error || !r.data || !r.data.session){ err("gate-err"); pass.select(); return null; }
+      return checkTeam(c).then(function(me){
+        if (me){ pass.value = ""; unlock(me); }
+        else { c.auth.signOut(); err("gate-noaccess"); }
+      });
+    }).catch(function(){ err("gate-err"); })
+      .then(function(){ btn.disabled = false; btn.textContent = tt("Sign in", "ورود"); });
+  });
+
+  var so = document.getElementById("sign-out");
+  if (so) so.addEventListener("click", function(){
+    var c = client();
+    (c ? c.auth.signOut() : Promise.resolve()).then(function(){ lock(); if (email) email.focus(); });
   });
 })();
 </script>
